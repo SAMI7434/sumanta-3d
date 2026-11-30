@@ -80,11 +80,11 @@ const FALLBACK_PROJECTS = [
         preserveOriginal: true
     },
     {
-        id: 'dr-samir-dalwai-3-v1',
-        title: 'DR SAMIR DALWAI',
-        front: '/images/Dr Samir Dalwai 3 v1.jpg',
-        painted: '/images/Dr Samir Dalwai 3 v1.jpg',
-        url: '/images/Dr Samir Dalwai 3 v1.jpg',
+        id: 'dr-sid-warrier-1-b-v1',
+        title: 'DR SID WARRIER',
+        front: '/images/Dr Sid Warrier 1 B v1.jpg',
+        painted: '/images/Dr Sid Warrier 1 B v1.jpg',
+        url: '/images/Dr Sid Warrier 1 B v1.jpg',
         description: 'A new project added to the gallery.',
         techStack: [],
         imageOnly: true
@@ -274,7 +274,7 @@ const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
     const sanityProjects = useGalleryProjects();
     const localProjects = FALLBACK_PROJECTS.filter(project => [
         'project-3',
-        'dr-samir-dalwai-3-v1',
+        'dr-sid-warrier-1-b-v1',
         'dr-sumit-4',
         'drv3',
         'ivf-dr-tanushree-5-v1',
