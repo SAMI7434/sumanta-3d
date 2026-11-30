@@ -15,7 +15,7 @@ let hasPlayedDrawAnimation = false;
  * 
  * WOW Effects for Awwwards SOTD:
  * - SUMANTA in Rubik Scribble font (splits into letters during scroll)
- * - Creative developer in Cabin Sketch font (also splits)
+ * - YouTube Packaging Strategies in Cabin Sketch font (also splits)
  * - Floating micro-animations
  * - Parallax split effect
  * - RESPONSIVE: scales down on mobile
@@ -67,10 +67,7 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
 
     // Tagline words for split effect
     const taglineWords = useMemo(() => [
-        { text: '<', baseX: -0.85, splitDir: -1.5, delay: 0 },
-        { text: 'creative', baseX: -0.4, splitDir: -0.8, delay: 0 },
-        { text: 'developer', baseX: 0.4, splitDir: 0.8, delay: 0 },
-        { text: '/>', baseX: 0.85, splitDir: 1.5, delay: 0 },
+        { text: 'YouTube Packaging Strategies', baseX: 0, baseY: -0.53, splitDir: 0, delay: 0 },
     ], []);
 
     // Animation loop
@@ -121,8 +118,8 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
                 if (ref.material) ref.material.opacity = 1;
 
                 const word = taglineWords[i];
-                ref.position.x = word.baseX + word.splitDir * splitAmount.current * 0.6;
-                ref.position.y = -0.45 + Math.sin(time * 0.6 + i * 0.3) * 0.008;
+                ref.position.x = word.baseX  + word.splitDir * splitAmount.current * 0.6;
+                ref.position.y = word.baseY + Math.sin(time * 0.6 + i * 0.3) * 0.008;
             }
         });
 
@@ -158,7 +155,7 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
                 <Text
                     key={word.text}
                     ref={(el) => (taglineRefs.current[i] = el)}
-                    position={[word.baseX, -0.55, 0.3]}
+                    position={[word.baseX + 0.4, word.baseY, 0.3]}
                     fontSize={0.16}
                     font={CABIN_SKETCH_URL}
                     color="#555555"

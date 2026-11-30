@@ -65,7 +65,159 @@ const GlobalOverlay = () => {
     const content = overlayContent || cachedContent || dummyGridContent;
 
     // Propagate animateOpen state to control CSS transitions
+    if (content.fullScreenImage) {
+        return (
+            <FullScreenImage
+                key={content.cardImage || content.frontTexture}
+                src={content.cardImage || content.frontTexture}
+                alt={content.title || 'Gallery image'}
+                isOpen={animateOpen}
+                onClose={closeOverlay}
+            />
+        );
+    }
+
     return <ContentCard content={content} isOpen={animateOpen} onClose={closeOverlay} isMobile={isMobile} />;
+};
+
+const createDarkBackgroundImage = (image) => {
+    const canvas = document.createElement('canvas');
+    const { naturalWidth: width, naturalHeight: height } = image;
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0, width, height);
+
+    const imageData = context.getImageData(0, 0, width, height);
+    const { data } = imageData;
+    const pixelCount = width * height;
+    const visited = new Uint8Array(pixelCount);
+    const queue = new Int32Array(pixelCount);
+    let head = 0;
+    let tail = 0;
+
+    const isLightNeutral = (pixel) => {
+        const offset = pixel * 4;
+        const red = data[offset];
+        const green = data[offset + 1];
+        const blue = data[offset + 2];
+        return data[offset + 3] > 200
+            && Math.min(red, green, blue) >= 205
+            && Math.max(red, green, blue) - Math.min(red, green, blue) <= 45;
+    };
+
+    const addEdgePixel = (pixel) => {
+        if (!visited[pixel] && isLightNeutral(pixel)) {
+            visited[pixel] = 1;
+            queue[tail++] = pixel;
+        }
+    };
+
+    for (let x = 0; x < width; x += 1) {
+        addEdgePixel(x);
+        addEdgePixel((height - 1) * width + x);
+    }
+    for (let y = 0; y < height; y += 1) {
+        addEdgePixel(y * width);
+        addEdgePixel(y * width + width - 1);
+    }
+
+    while (head < tail) {
+        const pixel = queue[head++];
+        const offset = pixel * 4;
+        data[offset] = 45;
+        data[offset + 1] = 45;
+        data[offset + 2] = 45;
+
+        const x = pixel % width;
+        if (x > 0) addEdgePixel(pixel - 1);
+        if (x < width - 1) addEdgePixel(pixel + 1);
+        if (pixel >= width) addEdgePixel(pixel - width);
+        if (pixel + width < pixelCount) addEdgePixel(pixel + width);
+    }
+
+    context.putImageData(imageData, 0, 0);
+    return canvas.toDataURL('image/png');
+};
+
+const FullScreenImage = ({ src, alt, isOpen, onClose }) => {
+    const [imageLoaded, setImageLoaded] = useState(false);
+    const [processedSrc, setProcessedSrc] = useState(null);
+    const isAnimatingIn = isOpen && imageLoaded;
+
+    return (
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={alt}
+            onClick={(event) => {
+                if (event.target === event.currentTarget) onClose();
+            }}
+            style={{
+                position: 'fixed',
+                inset: 0,
+                width: '100vw',
+                height: '100vh',
+                minHeight: '100dvh',
+                zIndex: 10000,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#000',
+                opacity: isAnimatingIn ? 1 : 0,
+                pointerEvents: isOpen ? 'auto' : 'none',
+                transition: 'opacity 0.5s ease',
+            }}
+        >
+            <img
+                src={src}
+                alt=""
+                aria-hidden="true"
+                crossOrigin="anonymous"
+                onLoad={(event) => setProcessedSrc(createDarkBackgroundImage(event.currentTarget))}
+                style={{ display: 'none' }}
+            />
+            <img
+                src={processedSrc || src}
+                alt={alt}
+                onLoad={() => {
+                    if (processedSrc) setImageLoaded(true);
+                }}
+                style={{
+                    display: 'block',
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    transform: isAnimatingIn ? 'scale(2.4)' : 'scale(1)',
+                    transformOrigin: 'center',
+                    transition: 'transform 0.8s cubic-bezier(0.16, 1, 0.3, 1)',
+                }}
+            />
+            <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close image"
+                style={{
+                    position: 'absolute',
+                    top: 'max(16px, env(safe-area-inset-top))',
+                    right: 'max(16px, env(safe-area-inset-right))',
+                    width: 48,
+                    height: 48,
+                    border: 0,
+                    borderRadius: '50%',
+                    background: 'rgba(255,255,255,0.9)',
+                    color: '#111',
+                    fontSize: 32,
+                    lineHeight: 1,
+                    cursor: 'pointer',
+                    zIndex: 1,
+                }}
+            >
+                &times;
+            </button>
+        </div>
+    );
 };
 
 const ContentCard = ({ content, isOpen, onClose, isMobile }) => {

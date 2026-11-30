@@ -80,6 +80,16 @@ const FALLBACK_PROJECTS = [
         preserveOriginal: true
     },
     {
+        id: 'dr-samir-dalwai-3-v1',
+        title: 'DR SAMIR DALWAI',
+        front: '/images/Dr Samir Dalwai 3 v1.jpg',
+        painted: '/images/Dr Samir Dalwai 3 v1.jpg',
+        url: '/images/Dr Samir Dalwai 3 v1.jpg',
+        description: 'A new project added to the gallery.',
+        techStack: [],
+        imageOnly: true
+    },
+    {
         id: 'dr-sumit-4',
         title: 'DR SUMIT 4',
         front: '/textures/gallery/dr-sumit-4.webp',
@@ -125,6 +135,8 @@ const ORIGINAL_PROJECT_3 = FALLBACK_PROJECTS.find(project => project.id === 'pro
 const PROJECT_COUNT = 10; // Keep the count for the infinite scroll feel
 const GAP = 2.5;
 const ORIGINAL_IMAGE_ASPECT = 734 / 1080;
+const IMAGE_CARD_WIDTH = 2.5;
+const IMAGE_CARD_HEIGHT = 1.5;
 
 // Zmień te wartości aby dopasować proporcje ptaka (legacy ratio 1.41)
 const BIRD_WIDTH = 0.49;
@@ -136,7 +148,7 @@ const BIRD_HEIGHT = 0.35;
 const RIGHT_CROP_AMOUNT = 0.2;
 
 const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
-    const { openOverlay, isTeleporting } = useScene();
+    const { isTeleporting } = useScene();
     const { showTutorial, unlockAchievement, hidePopup } = useAchievements();
     const { globalVolume, isMuted } = useAudio();
     const effectiveVolume = isMuted ? 0 : AUDIO_SETTINGS.volume * globalVolume;
@@ -262,6 +274,7 @@ const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
     const sanityProjects = useGalleryProjects();
     const localProjects = FALLBACK_PROJECTS.filter(project => [
         'project-3',
+        'dr-samir-dalwai-3-v1',
         'dr-sumit-4',
         'drv3',
         'ivf-dr-tanushree-5-v1',
@@ -328,6 +341,25 @@ const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
             if (frontTex) {
                 frontTex.colorSpace = THREE.SRGBColorSpace;
                 frontTex.needsUpdate = true;
+                if (projectData.imageOnly) {
+                    const image = frontTex.image;
+                    const imageWidth = image?.naturalWidth || image?.width;
+                    const imageHeight = image?.naturalHeight || image?.height;
+                    const imageAspect = imageWidth && imageHeight
+                        ? imageWidth / imageHeight
+                        : ORIGINAL_IMAGE_ASPECT;
+                    const cardAspect = IMAGE_CARD_WIDTH / IMAGE_CARD_HEIGHT;
+
+                    frontTex.repeat.set(
+                        imageAspect > cardAspect ? cardAspect / imageAspect : 1,
+                        imageAspect < cardAspect ? imageAspect / cardAspect : 1
+                    );
+                    frontTex.offset.set(
+                        (1 - frontTex.repeat.x) / 2,
+                        (1 - frontTex.repeat.y) / 2
+                    );
+                    frontTex.needsUpdate = true;
+                }
                 // frontTex.encoding = THREE.sRGBEncoding;
             }
             if (paintedTex) {
@@ -757,6 +789,9 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
     const cardRef = useRef();
     const paperRef = useRef(); // Ref for the moving part (Paper)
     const materialRef = useRef();
+    const cardWidth = project.imageOnly ? IMAGE_CARD_WIDTH : 1.5;
+    const cardHeight = project.imageOnly ? IMAGE_CARD_HEIGHT : 2;
+    const paperBaseY = project.imageOnly ? -0.08 - cardHeight / 2 : -1.1;
     const textRef = useRef(); // Ref for the text that sticks to the paper
     const buttonGroupRef = useRef(); // Ref for the interactive back button
     const detailsGroupRef = useRef(); // Ref for the project details on the back
@@ -808,10 +843,8 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
                     }
                 });
 
-                const localBaseY = -1.1;
-
                 timeline.to(paperRef.current.position, {
-                    y: localBaseY + 0.6,
+                    y: paperBaseY + 0.6,
                     x: 0,
                     z: 1,
                     duration: 0.35,
@@ -840,7 +873,7 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
                 }, '<');
 
                 timeline.to(paperRef.current.position, {
-                    y: localBaseY,
+                    y: paperBaseY,
                     x: 0,
                     z: 0,
                     duration: 0.25,
@@ -895,10 +928,8 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
 
                     if (materialRef.current) materialRef.current.bend = 0;
 
-                    const localBaseY = -1.1;
-
                     timeline.to(paperRef.current.position, {
-                        y: localBaseY - 0.5,
+                        y: paperBaseY - 0.5,
                         duration: 0.15,
                         ease: 'power2.out'
                     });
@@ -930,7 +961,7 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
                     }
 
                     timeline.to(paperRef.current.position, {
-                        y: localBaseY + 1.5,
+                        y: paperBaseY + 1.5,
                         x: targetX * 0.2,
                         z: targetZ * 0.2,
                         duration: 0.4,
@@ -978,11 +1009,11 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
                     }
 
                     timeline.to(paperRef.current.scale, {
-                        x: project.imageOnly ? 1 : 1.1,
-                        y: project.imageOnly ? 1 : 1.1,
-                        z: project.imageOnly ? 1 : 1.1,
-                        duration: 0.3,
-                        ease: 'sine.out'
+                        x: project.imageOnly ? 2.4 : 1.1,
+                        y: project.imageOnly ? 2.4 : 1.1,
+                        z: project.imageOnly ? 2.4 : 1.1,
+                        duration: project.imageOnly ? 0.8 : 0.3,
+                        ease: project.imageOnly ? 'power3.out' : 'sine.out'
                     }, '-=0.4');
                 });
             });
@@ -1144,16 +1175,16 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
             {/* The Paper / Card hanging down - This moves independently now */}
             <group
                 ref={paperRef}
-                position={[0, -1.1, 0]}
+                position={[0, paperBaseY, 0]}
             >
                 <mesh>
                     <planeGeometry args={[
-                        project.imageOnly ? 1.5 : 1.5,
-                        project.imageOnly ? 1.5 / ORIGINAL_IMAGE_ASPECT : 2,
+                        cardWidth,
+                        cardHeight,
                         16,
                         16
                     ]} />
-                    {project.preserveOriginal ? (
+                    {project.imageOnly || project.preserveOriginal ? (
                             <meshBasicMaterial
                                 color="#ffffff"
                                 map={project.frontTexture}
